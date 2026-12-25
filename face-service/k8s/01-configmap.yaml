@@ -1,0 +1,12 @@
+# Cấu hình riêng của face-service. Tên DB và user thì dùng lại mysql-config.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: face-config
+  namespace: attendance
+data:                     # giá trị luôn là chuỗi, nên số và giờ phải có ngoặc kép
+  MYSQL_HOST: mysql       # tên Service của MySQL
+  QDRANT_HOST: qdrant     # tên Service của Qdrant
+  SIMILARITY_THRESHOLD: "0.55"
+  CHECKIN_DEADLINE: "08:00"
+  CHECKOUT_START: "16:30"

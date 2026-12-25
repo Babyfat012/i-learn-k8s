@@ -1,0 +1,34 @@
+# Dùng Deployment, không dùng StatefulSet: app không giữ dữ liệu trong pod,
+# nên pod nào cũng như nhau và thay được bất cứ lúc nào.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: face-service
+  namespace: attendance
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: face-service
+  template:
+    metadata:
+      labels:
+        app: face-service
+    spec:
+      containers:
+        - name: face-service
+          image: phattl102/face-service:0.1
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:        # nạp cả ConfigMap
+            - configMapRef:
+                name: mysql-config
+            - configMapRef:
+                name: face-config
+          env:            # chỉ lấy đúng 1 key, để app không thấy mật khẩu root
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_PASSWORD

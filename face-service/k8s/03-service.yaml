@@ -1,0 +1,12 @@
+# Service thường (có clusterIP): chia request cho các pod face-service
+apiVersion: v1
+kind: Service
+metadata:
+  name: face-service
+  namespace: attendance
+spec:
+  selector:
+    app: face-service
+  ports:
+    - port: 80            # cổng của Service
+      targetPort: http    # tên cổng trong Deployment, tức 8000
