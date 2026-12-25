@@ -1,0 +1,11 @@
+# Service: cho app khác gọi MySQL bằng tên "mysql", cổng 3306
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  clusterIP: None         # headless: tên "mysql" trỏ thẳng tới IP của pod
+  selector:
+    app: mysql            # phải khớp labels của pod trong StatefulSet
+  ports:
+    - port: 3306

@@ -1,0 +1,6 @@
+# Secret thật không bao giờ vào Git, chỉ đưa file mẫu .example
+*secret*.yaml
+*secret*.yml
+.env
+*.pem
+*.key

@@ -1,0 +1,33 @@
+# ConfigMap 1: cấu hình không bí mật
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-config
+data:
+  MYSQL_DATABASE: attendance
+  MYSQL_USER: app
+---
+# ConfigMap 2: file SQL tạo bảng, rút gọn từ face-service/sql của repo cũ
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-init
+data:
+  01-schema.sql: |        # dấu | giữ nguyên xuống dòng của đoạn bên dưới
+    CREATE TABLE IF NOT EXISTS staffs (
+      employee_id VARCHAR(20) PRIMARY KEY,
+      full_name   VARCHAR(100) NOT NULL,
+      status      ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
+      created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) DEFAULT CHARSET=utf8mb4;
+
+    CREATE TABLE IF NOT EXISTS attendances (
+      employee_id VARCHAR(20) NOT NULL,
+      type        ENUM('checkin', 'checkout') NOT NULL,
+      check_time  DATETIME NOT NULL,
+      check_date  DATE NOT NULL,
+      on_time     BOOLEAN NOT NULL,
+      -- mỗi người chỉ có 1 lần checkin và 1 lần checkout mỗi ngày
+      PRIMARY KEY (employee_id, type, check_date),
+      FOREIGN KEY (employee_id) REFERENCES staffs(employee_id)
+    ) DEFAULT CHARSET=utf8mb4;

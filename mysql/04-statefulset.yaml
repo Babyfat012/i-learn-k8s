@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: mysql      # tên Service headless ở file 03
+  replicas: 1             # tăng lên 2 sẽ ra 2 MySQL riêng, không tự đồng bộ
+  selector:
+    matchLabels:
+      app: mysql
+  template:               # từ đây giống Deployment
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          ports:
+            - containerPort: 3306
+          envFrom:        # nạp mọi key thành biến môi trường
+            - configMapRef:
+                name: mysql-config
+            - secretRef:
+                name: mysql-secret
+          volumeMounts:   # gắn volume vào đâu trong container
+            - name: data
+              mountPath: /var/lib/mysql               # nơi MySQL ghi dữ liệu
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d  # chạy SQL ở đây lần đầu
+      volumes:
+        - name: init
+          configMap:
+            name: mysql-init
+  volumeClaimTemplates:   # tự tạo 1 PVC cho mỗi pod: data-mysql-0
+    - metadata:
+        name: data        # khớp tên trong volumeMounts
+      spec:
+        accessModes: ["ReadWriteOnce"]   # chỉ 1 node được gắn để ghi
+        resources:
+          requests:
+            storage: 1Gi
