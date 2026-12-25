@@ -21,6 +21,20 @@ spec:
           ports:
             - name: http
               containerPort: 8000
+          readinessProbe:         # nhận request được chưa?
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3   # sai 3 lần liên tiếp mới tính là lỗi
+          livenessProbe:          # còn sống không?
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           envFrom:        # nạp cả ConfigMap
             - configMapRef:
                 name: mysql-config
