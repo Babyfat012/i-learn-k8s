@@ -1,0 +1,15 @@
+# Service: cho face-service gọi Qdrant bằng tên "qdrant"
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdrant
+  namespace: attendance
+spec:
+  clusterIP: None         # headless, giống MySQL
+  selector:
+    app: qdrant
+  ports:
+    - name: http          # có từ 2 cổng trở lên thì mỗi cổng phải có tên
+      port: 6333          # REST API, thử được bằng curl
+    - name: grpc
+      port: 6334          # gRPC, nhanh hơn, dành cho app
