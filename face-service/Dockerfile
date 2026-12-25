@@ -29,5 +29,8 @@ COPY app ./app
 # Không chạy bằng root
 RUN useradd --uid 1000 app
 USER 1000
+# Để gần cuối: phiên bản đổi mỗi lần build, các tầng ở trên vẫn dùng lại cache
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

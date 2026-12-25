@@ -10,6 +10,8 @@ from qdrant_client import QdrantClient, models
 from app import config
 from app.face import EMBEDDING_DIM
 
+DUPLICATE_KEY = 1062  # mã lỗi của MySQL khi trùng khóa chính
+
 qdrant = QdrantClient(
     host=config.QDRANT_HOST,
     port=config.QDRANT_HTTP_PORT,
@@ -19,7 +21,11 @@ qdrant = QdrantClient(
 
 
 class AlreadyRecorded(Exception):
-    pass
+    """Hôm nay đã điểm danh loại này rồi."""
+
+
+class AlreadyEnrolled(Exception):
+    """Mã nhân viên đã có người dùng."""
 
 
 @contextmanager
@@ -59,14 +65,20 @@ def _ensure_collection() -> None:
             raise
 
 
-def save_employee(employee_id: str, full_name: str, embedding: np.ndarray) -> None:
+def save_employee(
+    employee_id: str, full_name: str, embedding: np.ndarray, replace: bool
+) -> None:
     _ensure_collection()
+    sql = "INSERT INTO staffs (employee_id, full_name) VALUES (%s, %s)"
+    if replace:
+        sql += " ON DUPLICATE KEY UPDATE full_name = VALUES(full_name)"
     with mysql() as cursor:
-        cursor.execute(
-            "INSERT INTO staffs (employee_id, full_name) VALUES (%s, %s) "
-            "ON DUPLICATE KEY UPDATE full_name = VALUES(full_name)",
-            (employee_id, full_name),
-        )
+        try:
+            cursor.execute(sql, (employee_id, full_name))
+        except pymysql.err.IntegrityError as exc:
+            if exc.args[0] == DUPLICATE_KEY:
+                raise AlreadyEnrolled from exc
+            raise
         # Nằm trong khối MySQL: Qdrant lỗi thì nhân viên cũng không được lưu.
         # Cùng employee_id cho ra cùng id, nên đăng ký lại sẽ thay ảnh cũ.
         qdrant.upsert(
@@ -116,7 +128,7 @@ def record_attendance(employee_id: str, kind: str, now: datetime, on_time: bool)
                 (employee_id, kind, now.replace(tzinfo=None), now.date(), on_time),
             )
     except pymysql.err.IntegrityError as exc:
-        if exc.args[0] == 1062:  # trùng khóa chính: hôm nay đã điểm danh rồi
+        if exc.args[0] == DUPLICATE_KEY:
             raise AlreadyRecorded from exc
         raise
 

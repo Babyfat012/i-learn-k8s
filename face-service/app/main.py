@@ -1,6 +1,7 @@
 """API và trang web: đăng ký khuôn mặt, điểm danh bằng ảnh, xem danh sách."""
 import logging
 import os
+import re
 import socket
 import threading
 from contextlib import asynccontextmanager
@@ -17,7 +18,7 @@ from app.face import FaceError, FaceModel
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("face-service")
 
-VERSION = "0.2"  # đổi cùng lúc với tag của image
+VERSION = os.getenv("APP_VERSION", "dev")  # CI truyền vào lúc build
 INDEX_HTML = Path(__file__).parent / "static" / "index.html"
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 model = FaceModel()
@@ -91,9 +92,18 @@ def enroll(
     employee_id: Annotated[str, Form(min_length=1, max_length=20)],
     full_name: Annotated[str, Form(min_length=1, max_length=100)],
     image: UploadFile,
+    replace: Annotated[bool, Form()] = False,
 ) -> dict:
-    """Đăng ký khuôn mặt. Gọi lại với cùng mã sẽ thay ảnh cũ."""
-    store.save_employee(employee_id, full_name, embed_upload(image))
+    """Đăng ký khuôn mặt. Mã đã có thì báo lỗi, trừ khi gửi replace=true."""
+    # MySQL coi "nv001" và "NV001" là một, còn Qdrant coi là hai.
+    # Luôn đổi sang chữ hoa để hai nơi khớp nhau.
+    employee_id = employee_id.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9_-]+", employee_id):
+        raise HTTPException(422, "Mã nhân viên chỉ gồm chữ không dấu, số, dấu - và _")
+    try:
+        store.save_employee(employee_id, full_name, embed_upload(image), replace)
+    except store.AlreadyEnrolled as exc:
+        raise HTTPException(409, f"Mã {employee_id} đã có người đăng ký") from exc
     return {"employee_id": employee_id, "full_name": full_name}
 
 
