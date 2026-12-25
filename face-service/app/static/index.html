@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Điểm danh khuôn mặt</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f5f4; --card: #ffffff; --text: #17201c; --muted: #5b6862;
+    --line: #d5dcd8; --accent: #0b6e4f; --on-accent: #ffffff;
+    --ok: #0b6e4f; --warn: #8a5300; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111614; --card: #1a211e; --text: #e8eeeb; --muted: #9daba5;
+      --line: #33403a; --accent: #4cc79a; --on-accent: #08231a;
+      --ok: #4cc79a; --warn: #f0b35a; --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 18px; margin: 0; }
+  #server { color: var(--muted); font-size: 14px; }
+  nav { display: flex; gap: 4px; margin: 20px 0; border-bottom: 1px solid var(--line); }
+  nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); }
+  nav button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+  button { min-height: 44px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer;
+           color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  @media (max-width: 700px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  .frame { aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden;
+           background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .frame video, .frame img { width: 100%; height: 100%; object-fit: contain; }
+  .frame video { transform: scaleX(-1); }
+  .frame p { padding: 24px; margin: 0; text-align: center; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  form { display: grid; gap: 16px; align-content: start; }
+  label { display: grid; gap: 4px; font-weight: 600; }
+  input { min-height: 44px; width: 100%; padding: 8px 12px; font: inherit; color: var(--text);
+          background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  .hint { margin: 0; color: var(--muted); }
+  #result { margin-top: 20px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  #result strong { display: block; font-size: 18px; overflow-wrap: anywhere; }
+  #result.ok strong { color: var(--ok); } #result.warn strong { color: var(--warn); } #result.bad strong { color: var(--bad); }
+  .listhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 12px; }
+  .listhead input { width: auto; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Điểm danh khuôn mặt</h1>
+    <span id="server" role="status">Đang kết nối...</span>
+  </header>
+
+  <nav role="tablist">
+    <button role="tab" data-tab="attend" aria-selected="true">Điểm danh</button>
+    <button role="tab" data-tab="enroll" aria-selected="false">Đăng ký</button>
+    <button role="tab" data-tab="list" aria-selected="false">Danh sách</button>
+  </nav>
+
+  <div id="capture" class="cols">
+    <div>
+      <div class="frame">
+        <p id="empty">Bật camera hoặc chọn một ảnh có đúng một khuôn mặt.</p>
+        <video id="video" autoplay playsinline muted hidden></video>
+        <img id="preview" alt="Ảnh đã chọn" hidden>
+      </div>
+      <div class="row">
+        <button type="button" id="camera">Bật camera</button>
+        <button type="button" id="pick">Chọn ảnh</button>
+        <input type="file" id="file" accept="image/*" aria-label="Chọn ảnh" hidden>
+      </div>
+    </div>
+
+    <form id="attend">
+      <h2>Điểm danh</h2>
+      <p class="hint">App sẽ tự nhận ra bạn là ai. Bạn cần đăng ký trước.</p>
+      <div class="row">
+        <button class="primary" name="type" value="checkin">Check in</button>
+        <button class="primary" name="type" value="checkout">Check out</button>
+      </div>
+    </form>
+
+    <form id="enroll" hidden>
+      <h2>Đăng ký khuôn mặt</h2>
+      <label>Mã nhân viên <input name="employee_id" maxlength="20" placeholder="NV001" required></label>
+      <label>Họ tên <input name="full_name" maxlength="100" required></label>
+      <p class="hint">Đăng ký lại cùng mã sẽ thay ảnh và tên cũ.</p>
+      <button class="primary">Đăng ký</button>
+    </form>
+  </div>
+
+  <section id="list" hidden>
+    <div class="listhead">
+      <label>Ngày <input type="date" id="day"></label>
+      <button type="button" id="reload">Tải lại</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Giờ</th><th>Mã</th><th>Họ tên</th><th>Loại</th><th>Đúng giờ</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="norows" class="hint" hidden></p>
+  </section>
+
+  <div id="result" role="status" hidden><strong></strong><span></span></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const KIND = { checkin: "Check in", checkout: "Check out" };
+let photo = null;    // ảnh đã chọn, dạng Blob
+let stream = null;   // camera đang bật
+
+// ---------- Hiển thị ----------
+function show(level, title, detail = "") {
+  $("result").className = level;
+  $("result").querySelector("strong").textContent = title;
+  $("result").querySelector("span").textContent = detail;
+  $("result").hidden = false;
+}
+
+function openTab(name) {
+  for (const tab of document.querySelectorAll("[data-tab]"))
+    tab.setAttribute("aria-selected", tab.dataset.tab === name);
+  $("capture").hidden = name === "list";
+  $("attend").hidden = name !== "attend";
+  $("enroll").hidden = name !== "enroll";
+  $("list").hidden = name !== "list";
+  $("result").hidden = true;
+  if (name === "list") { stopCamera(); loadList(); }
+}
+for (const tab of document.querySelectorAll("[data-tab]"))
+  tab.onclick = () => openTab(tab.dataset.tab);
+
+// ---------- Ảnh và camera ----------
+// Thu nhỏ còn tối đa 1280px để gửi nhanh; model không cần ảnh lớn hơn.
+function toJpeg(source, width, height) {
+  const scale = Math.min(1, 1280 / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+}
+
+function view(name) {
+  for (const id of ["empty", "video", "preview"]) $(id).hidden = id !== name;
+  $("camera").textContent = name === "video" ? "Tắt camera" : "Bật camera";
+}
+
+function stopCamera() {
+  if (!stream) return;
+  for (const track of stream.getTracks()) track.stop();
+  stream = null;
+  view(photo ? "preview" : "empty");
+}
+
+$("camera").onclick = async () => {
+  if (stream) return stopCamera();
+  if (!navigator.mediaDevices)
+    return show("bad", "Trình duyệt chặn camera", "Camera chỉ dùng được khi mở trang bằng http://localhost. Bạn vẫn chọn ảnh được.");
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+  } catch {
+    return show("bad", "Không mở được camera", "Hãy cho phép trang dùng camera, hoặc chọn ảnh có sẵn.");
+  }
+  $("video").srcObject = stream;
+  $("result").hidden = true;
+  view("video");
+};
+
+$("pick").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  $("file").value = "";
+  if (!file) return;
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
+  try {
+    await image.decode();
+  } catch {
+    return show("bad", "Không đọc được ảnh này", "Hãy dùng ảnh JPG hoặc PNG.");
+  }
+  photo = await toJpeg(image, image.naturalWidth, image.naturalHeight);
+  stopCamera();
+  $("preview").src = image.src;
+  $("result").hidden = true;
+  view("preview");
+};
+
+async function currentPhoto() {
+  const video = $("video");
+  if (stream && video.videoWidth) return toJpeg(video, video.videoWidth, video.videoHeight);
+  return stream ? null : photo;
+}
+
+// ---------- Gọi API ----------
+async function api(path, options) {
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw { level: "bad", title: "Không kết nối được", detail: "Kiểm tra port-forward còn chạy không." };
+  }
+  const body = await response.json().catch(() => null);
+  if (response.ok) return body;
+  const detail = typeof body?.detail === "string" ? body.detail : `Server báo lỗi ${response.status}. Xem log của pod.`;
+  throw { level: response.status < 500 ? "warn" : "bad", title: detail, detail: "" };
+}
+
+async function send(path, fields, onSuccess) {
+  const image = await currentPhoto();
+  if (!image) return show("warn", "Chưa có ảnh", "Bật camera hoặc chọn một ảnh trước.");
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  form.append("image", image, "photo.jpg");
+
+  const buttons = document.querySelectorAll("#capture button");
+  for (const button of buttons) button.disabled = true;
+  show("", "Đang nhận diện...");
+  try {
+    onSuccess(await api(path, { method: "POST", body: form }));
+  } catch (error) {
+    if (!error.title) throw error;
+    show(error.level, error.title, error.detail);
+  } finally {
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+$("attend").onsubmit = (event) => {
+  event.preventDefault();
+  send("/attendance", { type: event.submitter.value }, (r) => {
+    const late = r.type === "checkin" ? "Đi trễ" : "Về sớm";
+    show(r.on_time ? "ok" : "warn", `${r.full_name} (${r.employee_id}): ${KIND[r.type]} lúc ${r.time.slice(11, 19)}`,
+      `${r.on_time ? "Đúng giờ" : late}. Độ giống ${r.score.toFixed(2)}. Pod xử lý: ${r.pod}`);
+  });
+};
+
+$("enroll").onsubmit = (event) => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(event.target));
+  send("/employees", fields, (r) =>
+    show("ok", `Đã đăng ký ${r.full_name} (${r.employee_id})`, "Giờ bạn sang mục Điểm danh để thử, nên dùng một ảnh khác."));
+};
+
+// ---------- Danh sách ----------
+async function loadList() {
+  const day = $("day").value;
+  try {
+    const rows = await api("/attendance" + (day ? `?day=${day}` : ""));
+    $("result").hidden = true;
+    $("rows").replaceChildren(...rows.map((r) => {
+      const tr = document.createElement("tr");
+      for (const text of [r.check_time.slice(11, 19), r.employee_id, r.full_name, KIND[r.type], r.on_time ? "Có" : "Không"])
+        tr.insertCell().textContent = text;
+      return tr;
+    }));
+    $("norows").textContent = `Chưa có ai điểm danh ${day ? "trong ngày này" : "hôm nay"}.`;
+    $("norows").hidden = rows.length > 0;
+  } catch (error) {
+    if (!error.title) throw error;
+    show(error.level, error.title, error.detail);
+  }
+}
+$("day").onchange = loadList;
+$("reload").onclick = loadList;
+
+// ---------- Trạng thái server ----------
+async function checkServer() {
+  try {
+    const info = await (await fetch("/info")).json();
+    $("server").textContent = `Bản ${info.version}, pod ${info.pod}${info.ready ? "" : " (đang nạp model)"}`;
+  } catch {
+    $("server").textContent = "Mất kết nối";
+  }
+}
+checkServer();
+setInterval(checkServer, 10000);
+</script>
+</body>
+</html>

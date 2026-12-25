@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: face-service
-          image: phattl102/face-service:0.1
+          image: phattl102/face-service:0.2
           ports:
             - name: http
               containerPort: 8000

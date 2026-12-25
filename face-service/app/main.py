@@ -1,13 +1,15 @@
-"""API: đăng ký khuôn mặt, điểm danh bằng ảnh, xem danh sách điểm danh."""
+"""API và trang web: đăng ký khuôn mặt, điểm danh bằng ảnh, xem danh sách."""
 import logging
 import os
 import socket
 import threading
 from contextlib import asynccontextmanager
 from datetime import date, datetime
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 from app import config, store
 from app.face import FaceError, FaceModel
@@ -15,6 +17,8 @@ from app.face import FaceError, FaceModel
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("face-service")
 
+VERSION = "0.2"  # đổi cùng lúc với tag của image
+INDEX_HTML = Path(__file__).parent / "static" / "index.html"
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 model = FaceModel()
 
@@ -56,6 +60,18 @@ def ready() -> dict:
     if not model.ready:
         raise HTTPException(503, "Model chưa nạp xong")
     return {"status": "ready"}
+
+
+@app.get("/info")
+def info() -> dict:
+    """Phiên bản và pod đang trả lời, hiện ở góc trang web."""
+    return {"version": VERSION, "pod": socket.gethostname(), "ready": model.ready}
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    # no-cache: có bản mới thì trình duyệt lấy ngay, không dùng trang cũ
+    return FileResponse(INDEX_HTML, headers={"Cache-Control": "no-cache"})
 
 
 def embed_upload(image: UploadFile):
