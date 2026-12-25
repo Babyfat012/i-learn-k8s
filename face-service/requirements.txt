@@ -1,0 +1,10 @@
+fastapi==0.115.14
+uvicorn==0.34.3
+python-multipart==0.0.37
+insightface==0.7.3
+onnxruntime==1.21.1
+opencv-python-headless==4.11.0.86
+numpy==2.2.6
+qdrant-client==1.14.3
+PyMySQL[rsa]==1.2.4
+tzdata==2026.6

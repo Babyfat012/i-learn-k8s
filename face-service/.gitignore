@@ -1,0 +1,6 @@
+__pycache__/
+# Ảnh khuôn mặt là dữ liệu nhạy cảm, không đưa lên repo public
+*.jpg
+*.jpeg
+*.png
+*.heic
