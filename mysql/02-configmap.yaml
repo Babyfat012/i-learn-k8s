@@ -3,6 +3,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: mysql-config
+  namespace: attendance
 data:
   MYSQL_DATABASE: attendance
   MYSQL_USER: app
@@ -12,6 +13,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: mysql-init
+  namespace: attendance
 data:
   01-schema.sql: |        # dấu | giữ nguyên xuống dòng của đoạn bên dưới
     CREATE TABLE IF NOT EXISTS staffs (

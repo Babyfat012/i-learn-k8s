@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: mysql
+  namespace: attendance
 spec:
   serviceName: mysql      # tên Service headless ở file 03
   replicas: 1             # tăng lên 2 sẽ ra 2 MySQL riêng, không tự đồng bộ

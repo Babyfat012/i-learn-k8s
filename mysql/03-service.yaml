@@ -3,6 +3,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mysql
+  namespace: attendance
 spec:
   clusterIP: None         # headless: tên "mysql" trỏ thẳng tới IP của pod
   selector:
